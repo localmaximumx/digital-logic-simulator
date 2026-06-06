@@ -18,6 +18,7 @@ button{cursor:pointer;font-family:'Space Grotesk',sans-serif}
 ::-webkit-scrollbar-thumb{background:${C.border};border-radius:3px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .fadeIn{animation:fadeIn .3s ease}
+@media(max-width:768px){.g2{grid-template-columns:1fr!important}.g4{grid-template-columns:repeat(2,1fr)!important}.sidebar{width:180px!important}.main{padding:16px!important;max-width:100%!important}}@media(max-width:500px){.sidebar{position:fixed!important;top:0!important;left:0!important;height:100dvh!important;width:280px!important;z-index:200!important;transform:translateX(-100%)!important;transition:transform .3s cubic-bezier(.4,0,.2,1)!important;border-right:1px solid #2e3250!important;box-shadow:4px 0 24px rgba(0,0,0,.5)!important}.sidebar.open{transform:translateX(0)!important}.backdrop{position:fixed!important;inset:0!important;background:rgba(7,8,15,.8)!important;z-index:199!important;opacity:0!important;pointer-events:none!important;transition:opacity .3s ease!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}.backdrop.show{opacity:1!important;pointer-events:auto!important}.menu-btn{position:fixed!important;top:12px!important;right:12px!important;width:40px!important;height:40px!important;border-radius:10px!important;border:1px solid #2e3250!important;background:#12141fe8!important;color:#dde1f5!important;font-size:18px!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:300!important;cursor:pointer!important;box-shadow:0 0 16px #5b6af033!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;transition:transform .15s ease!important;user-select:none!important}.menu-btn:active{transform:scale(.88)!important}.main{padding:14px!important;max-width:100%!important;padding-top:56px!important}.sec-title{position:sticky!important;top:0!important;z-index:50!important;background:#07080f!important;padding-bottom:12px!important;margin-bottom:0!important}.sh .st{display:none!important}.sf{display:none!important}.sclose{display:flex!important}}@media(min-width:501px){.menu-btn{display:none!important}.backdrop{display:none!important}.sclose{display:none!important}}
 `;
 
 // ── Primitive UI ────────────────────────────────────────────────────────────
@@ -55,7 +56,7 @@ const Eq = ({children}) => <div style={{fontFamily:"'JetBrains Mono'",fontSize:1
 const Tag = ({children,color=C.accent}) => <span style={{fontSize:10,fontWeight:600,color,background:`${color}18`,border:`1px solid ${color}33`,borderRadius:4,padding:"2px 7px",letterSpacing:".05em",textTransform:"uppercase"}}>{children}</span>;
 const TheoryBox = ({children}) => <div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:10,padding:14,fontSize:13,color:C.muted,lineHeight:1.8}}>{children}</div>;
 const SectionTitle = ({children,tag,color=C.accent}) => (
-  <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
+  <div className="sec-title" style={{display:"flex",alignItems:"center",gap:10,marginBottom:18}}>
     <div style={{width:3,height:20,background:color,borderRadius:2}}/>
     <h3 style={{fontSize:16,fontWeight:600,color:C.text}}>{children}</h3>
     {tag && <Tag color={color}>{tag}</Tag>}
@@ -709,7 +710,7 @@ function AdderSim() {
   else{sum=a^b^cin;cout=(a&b)|(b&cin)|(a&cin);}
   return <div className="fadeIn">
     <SectionTitle color={C.accent} tag="Combinational">Adder</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>Half Adder</strong> — adds 2 bits, no carry-in.
@@ -764,7 +765,7 @@ function SubtractorSim() {
   const diff=a^b, bout=(~a&b)&1;
   return <div className="fadeIn">
     <SectionTitle color={C.red} tag="Combinational">Subtractor</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>Half Subtractor</strong> — subtracts two 1-bit values.
@@ -808,14 +809,14 @@ function ComparatorSim() {
   const gt=a>b?1:0, eq=a===b?1:0, lt=a<b?1:0;
   return <div className="fadeIn">
     <SectionTitle color={C.amber} tag="Combinational">Comparator</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>1-bit Magnitude Comparator</strong>:
           <Eq>A&gt;B = A · B'</Eq><Eq>A=B = XNOR(A,B) = (A⊕B)'</Eq><Eq>A&lt;B = A' · B</Eq>
           Multi-bit: compare MSB first, cascade down. IC 7485 is a standard 4-bit comparator chip.
         </TheoryBox>
-        <div style={{marginTop:12,display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+        <div className="g2" style={{marginTop:12,display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
           {["A","B"].map((l,i)=><div key={l}>
             <div style={{fontSize:10,color:C.dim,marginBottom:4,fontFamily:"'JetBrains Mono'"}}>{l} = {i===0?a:b}</div>
             <input type="range" min={0} max={7} value={i===0?a:b} onChange={e=>(i===0?setA:setB)(Number(e.target.value))} style={{width:"100%",accentColor:C.accent}}/>
@@ -853,7 +854,7 @@ function EncoderSim() {
   const out=code[active];
   return <div className="fadeIn">
     <SectionTitle color={C.teal} tag="Combinational">Encoder</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>8-to-3 Encoder</strong> — converts 1-of-8 active input into a 3-bit binary code.
@@ -863,7 +864,7 @@ function EncoderSim() {
       </Panel>
       <Panel>
         <Col gap={12}>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
+          <div className="g4" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
             {[0,1,2,3,4,5,6,7].map(i=><button key={i} onClick={()=>setActive(i)} style={{padding:"9px 0",borderRadius:7,border:`1.5px solid ${active===i?C.teal:C.border}`,background:active===i?C.tealLo:C.card,color:active===i?C.teal:C.dim,fontFamily:"'JetBrains Mono'",fontSize:13,fontWeight:700}}>I{i}</button>)}
           </div>
           <Row gap={14}>
@@ -886,7 +887,7 @@ function DecoderSim() {
   const idx=a*4+b*2+c;
   return <div className="fadeIn">
     <SectionTitle color={C.purple} tag="Combinational">Decoder</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>3-to-8 Decoder</strong> — activates exactly one of 8 outputs for each 3-bit input combination.
@@ -902,7 +903,7 @@ function DecoderSim() {
             <Bit val={c} onClick={()=>setC(x=>x^1)} label="A0"/>
             <div style={{fontSize:14,color:C.dim}}>→ O{idx}</div>
           </Row>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
+          <div className="g4" style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
             {[0,1,2,3,4,5,6,7].map(i=><div key={i} style={{padding:"9px 0",borderRadius:7,textAlign:"center",border:`1.5px solid ${i===idx?C.purple:C.border}`,background:i===idx?C.purpleLo:C.card,color:i===idx?C.purple:C.dim,fontFamily:"'JetBrains Mono'",fontSize:12,fontWeight:700,boxShadow:i===idx?`0 0 10px ${C.purple}44`:"none"}}>O{i}</div>)}
           </div>
         </Col>
@@ -921,7 +922,7 @@ function MuxSim() {
   const sel=s1*2+s0, out=inputs[sel];
   return <div className="fadeIn">
     <SectionTitle color={C.green} tag="Combinational">Multiplexer (MUX)</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>4-to-1 MUX</strong> — routes one of 4 inputs to output Y, chosen by 2 select bits.
@@ -931,7 +932,7 @@ function MuxSim() {
       </Panel>
       <Panel>
         <Col gap={14}>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             {inputs.map((v,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:8,background:i===sel?`${C.green}12`:C.surface,border:`1px solid ${i===sel?C.green:C.border}`}}>
               <Bit val={v} onClick={()=>setInputs(p=>p.map((x,j)=>j===i?x^1:x))} label={`I${i}`} size={24}/>
               {i===sel && <span style={{fontSize:10,color:C.green,marginLeft:"auto"}}>SELECTED</span>}
@@ -960,7 +961,7 @@ function DemuxSim() {
   const outs=[0,1,2,3].map(i=>i===sel?input:0);
   return <div className="fadeIn">
     <SectionTitle color={C.amber} tag="Combinational">Demultiplexer (DEMUX)</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>1-to-4 DEMUX</strong> — routes input D to one of 4 outputs.
@@ -977,7 +978,7 @@ function DemuxSim() {
             <Bit val={s1} onClick={()=>setS1(x=>x^1)} label="S1"/>
             <Bit val={s0} onClick={()=>setS0(x=>x^1)} label="S0"/>
           </Row>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             {outs.map((v,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:8,border:`1.5px solid ${i===sel?C.amber:C.border}`,background:i===sel?C.amberLo:C.surface}}>
               <BitOut val={v} label={`O${i}`} color={C.amber}/>
               {i===sel && <span style={{fontSize:10,color:C.amber}}>← ACTIVE</span>}
@@ -1008,7 +1009,7 @@ function SRLatchSim() {
 
   return <div className="fadeIn">
     <SectionTitle color={C.red} tag="Sequential">SR Latch</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>SR Latch</strong> is the simplest bistable memory element — stores 1 bit using two cross-coupled NOR (or NAND) gates.
@@ -1028,7 +1029,7 @@ function SRLatchSim() {
       <Panel>
         <Col gap={14}>
           {invalid && <div style={{padding:9,background:C.redLo,border:`1px solid ${C.red}`,borderRadius:7,fontSize:12,color:C.red,fontWeight:600}}>⚠ Invalid: S=R=1! Undefined behavior.</div>}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             {[["Set (S=1,R=0)",[1,0]],["Reset (S=0,R=1)",[0,1]],["Hold (S=0,R=0)",[0,0]],["INVALID (S=R=1)",[1,1]]].map(([lbl,[s,r]])=>(
               <button key={lbl} onClick={()=>applyInput(s,r)} style={{padding:"9px 4px",borderRadius:7,border:`1px solid ${s&&r?C.red:C.border}`,background:s&&r?C.redLo:C.surface,color:s&&r?C.red:C.text,fontSize:12,fontWeight:500,lineHeight:1.4}}>{lbl}</button>
             ))}
@@ -1062,7 +1063,7 @@ function DFFSim() {
 
   return <div className="fadeIn">
     <SectionTitle color={C.accent} tag="Sequential">D Flip-Flop</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>D Flip-Flop</strong> (Data/Delay) — captures D on a clock edge, holds it until next edge.
@@ -1109,7 +1110,7 @@ function TFFSim() {
 
   return <div className="fadeIn">
     <SectionTitle color={C.teal} tag="Sequential">T Flip-Flop</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>T (Toggle) Flip-Flop</strong> — toggles Q on each clock edge when T=1.
@@ -1155,7 +1156,7 @@ function JKFFSim() {
 
   return <div className="fadeIn">
     <SectionTitle color={C.purple} tag="Sequential">JK Flip-Flop</SectionTitle>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <TheoryBox>
           <strong style={{color:C.text}}>JK Flip-Flop</strong> — the most versatile FF. Extends SR by making J=K=1 a valid Toggle state (no forbidden combination).
@@ -1219,7 +1220,7 @@ function ClockingSim() {
         <Eq>f_max = 1 / (t_setup + t_clk→Q + t_propagation)</Eq>
       </TheoryBox>
     </Panel>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
       <Panel>
         <Col gap={14}>
           <Row gap={14}>
@@ -1263,20 +1264,23 @@ const TOPICS=[
 const SECTIONS=[{id:"comb",label:"Combinational",color:C.accent},{id:"seq",label:"Sequential",color:C.purple}];
 
 export default function App() {
-  const [active,setActive]=useState("adder");
+  const [active,setActive]=useState("adder");const [menuOpen,setMenuOpen]=useState(false);
   const topic=TOPICS.find(t=>t.id===active);
   const {Component}=topic;
   return (
     <div style={{background:C.bg,minHeight:"100vh",display:"flex"}}>
       <style>{gCSS}</style>
-      <aside style={{width:220,background:C.surface,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",position:"sticky",top:0,height:"100vh",flexShrink:0}}>
-        <div style={{padding:"18px 16px 14px",borderBottom:`1px solid ${C.border}`}}>
-          <div style={{display:"flex",alignItems:"center",gap:10}}>
-            <div style={{width:34,height:34,borderRadius:9,background:C.accentLo,border:`1.5px solid ${C.accent}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>⚡</div>
-            <div>
-              <div style={{fontSize:13,fontWeight:600,color:C.text}}>Digital Logic</div>
-              <div style={{fontSize:10,color:C.dim,fontFamily:"'JetBrains Mono'"}}>Interactive Lab</div>
+      <aside className={"sidebar"+(menuOpen?" open":"")} style={{width:220,background:C.surface,borderRight:`1px solid ${C.border}`,display:"flex",flexDirection:"column",position:"sticky",top:0,height:"100vh",flexShrink:0}}>
+        <div className="sh" style={{padding:"18px 16px 14px",borderBottom:`1px solid ${C.border}`}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <div style={{width:34,height:34,borderRadius:9,background:C.accentLo,border:`1.5px solid ${C.accent}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>⚡</div>
+              <div className="st">
+                <div style={{fontSize:13,fontWeight:600,color:C.text}}>Digital Logic</div>
+                <div style={{fontSize:10,color:C.dim,fontFamily:"'JetBrains Mono'"}}>Interactive Lab</div>
+              </div>
             </div>
+            <button className="sclose" onClick={()=>setMenuOpen(false)} style={{width:28,height:28,borderRadius:6,border:`1px solid ${C.border}`,background:C.card,color:C.muted,fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",transition:"all .15s"}}>✕</button>
           </div>
         </div>
         <nav style={{flex:1,overflowY:"auto",padding:"12px 10px"}}>
@@ -1286,7 +1290,7 @@ export default function App() {
                 <div style={{width:12,height:1.5,background:sec.color,borderRadius:1}}/>{sec.label}
               </div>
               {TOPICS.filter(t=>t.section===sec.id).map(t=>(
-                <button key={t.id} onClick={()=>setActive(t.id)} style={{width:"100%",textAlign:"left",padding:"8px 12px",borderRadius:8,marginBottom:2,border:`1px solid ${active===t.id?t.color+"55":"transparent"}`,background:active===t.id?t.color+"14":"transparent",color:active===t.id?t.color:C.muted,fontSize:13,fontWeight:active===t.id?600:400,transition:"all .15s",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}>
+                <button key={t.id} onClick={()=>{setActive(t.id);setMenuOpen(false)}} style={{width:"100%",textAlign:"left",padding:"8px 12px",borderRadius:8,marginBottom:2,border:`1px solid ${active===t.id?t.color+"55":"transparent"}`,background:active===t.id?t.color+"14":"transparent",color:active===t.id?t.color:C.muted,fontSize:13,fontWeight:active===t.id?600:400,transition:"all .15s",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}>
                   {active===t.id && <div style={{width:3,height:14,background:t.color,borderRadius:2,flexShrink:0}}/>}
                   {t.label}
                 </button>
@@ -1294,9 +1298,11 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <div style={{padding:"12px 16px",borderTop:`1px solid ${C.border}`,fontSize:10,color:C.dim}}>Click bits to toggle • ⚡ to clock</div>
+        <div className="sf" style={{padding:"12px 16px",borderTop:`1px solid ${C.border}`,fontSize:10,color:C.dim}}>Click bits to toggle • ⚡ to clock</div>
       </aside>
-      <main style={{flex:1,overflowY:"auto",padding:26,maxWidth:980}}>
+      {menuOpen && <div className="backdrop show" onClick={()=>setMenuOpen(false)}/>}
+      <button className="menu-btn" onClick={()=>setMenuOpen(x=>!x)}>{menuOpen?"✕":"☰"}</button>
+      <main className="main" style={{flex:1,overflowY:"auto",padding:26,maxWidth:980}}>
         <Component key={active}/>
       </main>
     </div>
