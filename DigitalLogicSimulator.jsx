@@ -244,47 +244,184 @@ function SubtractorDiagram({a,b,diff,borrow}) {
 }
 
 // ── Comparator diagram ──────────────────────────────────────────────────────
-function ComparatorDiagram({a,b,gt,eq,lt}) {
-  const nota=a^1, notb=b^1;
-  return <svg viewBox="0 0 340 190" width="100%" style={{display:"block",maxHeight:185}}>
-    <Label x={12} y={39} text="A" color={a?C.green:C.muted} anchor="end"/>
-    <Label x={12} y={99} text="B" color={b?C.green:C.muted} anchor="end"/>
-    {/* A,B wires */}
-    <line x1={18} y1={35} x2={45} y2={35} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={45} y1={35} x2={45} y2={175} stroke={wire(a)} strokeWidth={0.8}/>
-    <line x1={18} y1={95} x2={60} y2={95} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={60} y1={95} x2={60} y2={175} stroke={wire(b)} strokeWidth={0.8}/>
-    {/* A>B: AND(A, NOT B) */}
-    <GateShape type="NOT" cx={88} cy={50} active={notb}/>
-    <line x1={60} y1={50} x2={74} y2={50} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={60} y1={50} x2={60} y2={95} stroke={wire(b)} strokeWidth={0} opacity={0}/>
-    <line x1={60} y1={55} x2={60} y2={50} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={104} y1={50} x2={115} y2={50} stroke={wire(notb)} strokeWidth={wireSW(notb)}/>
-    <GateShape type="AND" cx={143} cy={44} active={gt}/>
-    <line x1={45} y1={35} x2={125} y2={38} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={115} y1={50} x2={125} y2={50} stroke={wire(notb)} strokeWidth={wireSW(notb)}/>
-    <line x1={161} y1={44} x2={220} y2={44} stroke={wire(gt)} strokeWidth={wireSW(gt)}/>
-    <Label x={225} y={48} text="A>B" color={gt?C.green:C.dim} anchor="start" bold/>
-    {/* A=B: XNOR */}
-    <GateShape type="XOR" cx={120} cy={100} active={eq^1}/>
-    <line x1={45} y1={35} x2={38} y2={35} stroke={wire(a)} strokeWidth={0} opacity={0}/>
-    <line x1={38} y1={35} x2={38} y2={93} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={38} y1={93} x2={102} y2={93} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={60} y1={95} x2={102} y2={108} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={132} y1={100} x2={148} y2={100} stroke={wire(eq^1)} strokeWidth={wireSW(eq^1)}/>
-    <GateShape type="NOT" cx={163} cy={100} active={eq}/>
-    <line x1={179} y1={100} x2={220} y2={100} stroke={wire(eq)} strokeWidth={wireSW(eq)}/>
-    <Label x={225} y={104} text="A=B" color={eq?C.amber:C.dim} anchor="start" bold/>
-    {/* A<B: AND(NOT A, B) */}
-    <GateShape type="NOT" cx={88} cy={155} active={nota}/>
-    <line x1={45} y1={155} x2={74} y2={155} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={45} y1={35} x2={45} y2={155} stroke={wire(a)} strokeWidth={wireSW(a)}/>
-    <line x1={104} y1={155} x2={115} y2={152} stroke={wire(nota)} strokeWidth={wireSW(nota)}/>
-    <GateShape type="AND" cx={143} cy={158} active={lt}/>
-    <line x1={60} y1={95} x2={60} y2={163} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={60} y1={163} x2={125} y2={163} stroke={wire(b)} strokeWidth={wireSW(b)}/>
-    <line x1={161} y1={158} x2={220} y2={158} stroke={wire(lt)} strokeWidth={wireSW(lt)}/>
-    <Label x={225} y={162} text="A<B" color={lt?C.red:C.dim} anchor="start" bold/>
+// 4-bit magnitude comparator matching the reference schematic:
+//   Each bit pair i: NOT(Ai), NOT(Bi), AND(Ai,NOT Bi) → gtBit[i],
+//                    AND(NOT Ai, Bi) → ltBit[i], XNOR(Ai,Bi) → xi
+//   A>B = OR( gt3, AND(x3,gt2), AND(x3,x2,gt1), AND(x3,x2,x1,gt0) )
+//   A<B = OR( lt3, AND(x3,lt2), AND(x3,x2,lt1), AND(x3,x2,x1,lt0) )
+//   A=B = AND(x3, x2, x1, x0)
+function ComparatorDiagram({bits}) {
+  // bits = [{a,b}, {a,b}, {a,b}, {a,b}] index 0=LSB, 3=MSB
+  const n = 4;
+  // per-bit intermediates
+  const nota = bits.map(({a})=>a^1);
+  const notb = bits.map(({b})=>b^1);
+  const xi   = bits.map(({a,b})=>(a===b)?1:0);      // XNOR: xi=1 when equal
+  const gtB  = bits.map(({a,b},i)=>a&notb[i]);       // Ai · NOT(Bi)
+  const ltB  = bits.map(({b},i)=>nota[i]&b);         // NOT(Ai) · Bi
+
+  // cascaded GT: from MSB down
+  const gt3 = gtB[3];
+  const gt2 = xi[3] & gtB[2];
+  const gt1 = xi[3] & xi[2] & gtB[1];
+  const gt0 = xi[3] & xi[2] & xi[1] & gtB[0];
+  const GT  = gt3|gt2|gt1|gt0;
+
+  const lt3 = ltB[3];
+  const lt2 = xi[3] & ltB[2];
+  const lt1 = xi[3] & xi[2] & ltB[1];
+  const lt0 = xi[3] & xi[2] & xi[1] & ltB[0];
+  const LT  = lt3|lt2|lt1|lt0;
+
+  const EQ  = xi[3] & xi[2] & xi[1] & xi[0];
+
+  // Layout constants
+  // 4 bit-rows, each 46px tall. Rows for bits 3,2,1,0 top→bottom.
+  const rowY = i => 30 + (3-i)*46;   // bit 3 at top, bit 0 at bottom
+  const W = 620, H = 240;
+
+  // X positions of gate stages
+  const xNot  = 60;   // NOT gates (inverted inputs)
+  const xAnd1 = 110;  // per-bit AND gates (gt/lt)
+  const xXnor = 110;  // XNOR stage (same column, between AND rows)
+  const xAnd2 = 280;  // cascade AND gates
+  const xOr   = 460;  // final OR gates
+
+  // helper: bit row center y for Ai (top) and Bi (bottom) within each row
+  const yA = i => rowY(i) - 10;
+  const yB = i => rowY(i) + 10;
+  // XNOR sits at mid of each row
+  const yX = i => rowY(i);
+
+  const amber = C.amber;
+
+  return <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxHeight:H}}>
+
+    {/* ══ Per-bit column (left stage) ══ */}
+    {[3,2,1,0].map(i => {
+      const {a,b} = bits[i];
+      const ry = rowY(i);
+      const na = nota[i], nb = notb[i];
+      const xv = xi[i], gv = gtB[i], lv = ltB[i];
+
+      return <g key={i}>
+        {/* Input labels */}
+        <Label x={6} y={yA(i)+4} text={`A${i}`} color={a?C.green:C.muted} anchor="start" size={9} bold/>
+        <Label x={6} y={yB(i)+4} text={`B${i}`} color={b?C.green:C.muted} anchor="start" size={9} bold/>
+
+        {/* Ai wire → NOT(Ai) */}
+        <line x1={28} y1={yA(i)} x2={xNot-14} y2={yA(i)} stroke={wire(a)} strokeWidth={wireSW(a)}/>
+        <GateShape type="NOT" cx={xNot} cy={yA(i)} s={0.65} active={na}/>
+        {/* Bi wire → NOT(Bi) */}
+        <line x1={28} y1={yB(i)} x2={xNot-14} y2={yB(i)} stroke={wire(b)} strokeWidth={wireSW(b)}/>
+        <GateShape type="NOT" cx={xNot} cy={yB(i)} s={0.65} active={nb}/>
+
+        {/* ── GT: AND(Ai, NOT Bi) ── */}
+        {/* Ai pass-through to AND upper */}
+        <line x1={28}        y1={yA(i)}    x2={28}        y2={ry-22}  stroke={wire(a)} strokeWidth={wireSW(a)}/>
+        <line x1={28}        y1={ry-22}    x2={xAnd1-10}  y2={ry-22}  stroke={wire(a)} strokeWidth={wireSW(a)}/>
+        {/* NOT(Bi) to AND lower */}
+        <line x1={xNot+9}   y1={yB(i)}    x2={xAnd1-10}  y2={ry-16}  stroke={wire(nb)} strokeWidth={wireSW(nb)}/>
+        <GateShape type="AND" cx={xAnd1+8} cy={ry-19} s={0.65} active={gv}/>
+        <line x1={xAnd1+19} y1={ry-19}    x2={xAnd1+32}  y2={ry-19}  stroke={wire(gv)} strokeWidth={wireSW(gv)}/>
+        <Label x={xAnd1+35} y={ry-15}     text={`g${i}`} color={gv?C.green:C.dim} size={8}/>
+
+        {/* ── XNOR: NOT(Ai XOR Bi) shown as XOR+NOT ── */}
+        {/* Ai to XOR upper */}
+        <line x1={28}       y1={yA(i)}   x2={28}       y2={ry+2}   stroke={wire(a)} strokeWidth={0} opacity={0}/>
+        <line x1={33}       y1={yA(i)+2} x2={33}       y2={ry}     stroke={wire(a)} strokeWidth={wireSW(a)}/>
+        <line x1={33}       y1={ry}       x2={xXnor-10} y2={ry-4}   stroke={wire(a)} strokeWidth={wireSW(a)}/>
+        {/* Bi to XOR lower */}
+        <line x1={38}       y1={yB(i)-2} x2={38}       y2={ry+4}   stroke={wire(b)} strokeWidth={wireSW(b)}/>
+        <line x1={38}       y1={ry+4}    x2={xXnor-10} y2={ry+4}   stroke={wire(b)} strokeWidth={wireSW(b)}/>
+        <GateShape type="XOR" cx={xXnor+10} cy={ry} s={0.65} active={a^b}/>
+        <line x1={xXnor+21} y1={ry}      x2={xXnor+30} y2={ry}     stroke={wire(a^b)} strokeWidth={wireSW(a^b)}/>
+        <GateShape type="NOT" cx={xXnor+42} cy={ry} s={0.65} active={xv}/>
+        <line x1={xXnor+52} y1={ry}      x2={xXnor+65} y2={ry}     stroke={wire(xv)} strokeWidth={wireSW(xv)}/>
+        <Label x={xXnor+68} y={ry+4}     text={`x${i}`} color={xv?amber:C.dim} size={8} bold/>
+
+        {/* ── LT: AND(NOT Ai, Bi) ── */}
+        {/* NOT(Ai) to AND upper */}
+        <line x1={xNot+9}   y1={yA(i)}    x2={xAnd1-10}  y2={ry+16}  stroke={wire(na)} strokeWidth={wireSW(na)}/>
+        {/* Bi pass-through to AND lower */}
+        <line x1={28}        y1={yB(i)}    x2={28}        y2={ry+22}  stroke={wire(b)} strokeWidth={wireSW(b)}/>
+        <line x1={28}        y1={ry+22}    x2={xAnd1-10}  y2={ry+22}  stroke={wire(b)} strokeWidth={wireSW(b)}/>
+        <GateShape type="AND" cx={xAnd1+8} cy={ry+19} s={0.65} active={lv}/>
+        <line x1={xAnd1+19} y1={ry+19}    x2={xAnd1+32}  y2={ry+19}  stroke={wire(lv)} strokeWidth={wireSW(lv)}/>
+        <Label x={xAnd1+35} y={ry+23}     text={`l${i}`} color={lv?C.red:C.dim} size={8}/>
+      </g>;
+    })}
+
+    {/* ══ Cascade AND stage for A>B ══ */}
+    {/* gt3 direct (no xi needed) */}
+    <line x1={xAnd1+32} y1={rowY(3)-19} x2={xAnd2-12} y2={rowY(3)-10} stroke={wire(gt3)} strokeWidth={wireSW(gt3)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(3)-10} s={0.7} active={gt3}/>
+    <line x1={xAnd2+12} y1={rowY(3)-10} x2={xAnd2+24} y2={rowY(3)-10} stroke={wire(gt3)} strokeWidth={wireSW(gt3)}/>
+
+    {/* gt2: x3 AND gt2 */}
+    <line x1={xXnor+65} y1={rowY(3)} x2={xAnd2-12} y2={rowY(2)-12} stroke={wire(xi[3])} strokeWidth={wireSW(xi[3])}/>
+    <line x1={xAnd1+32} y1={rowY(2)-19} x2={xAnd2-12} y2={rowY(2)-8} stroke={wire(gt2?1:0)} strokeWidth={wireSW(gt2?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(2)-10} s={0.7} active={gt2?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(2)-10} x2={xAnd2+24} y2={rowY(2)-10} stroke={wire(gt2?1:0)} strokeWidth={wireSW(gt2?1:0)}/>
+
+    {/* gt1: x3,x2 AND gt1 */}
+    <line x1={xXnor+65} y1={rowY(2)} x2={xAnd2-12} y2={rowY(1)-13} stroke={wire(xi[2])} strokeWidth={wireSW(xi[2])}/>
+    <line x1={xAnd1+32} y1={rowY(1)-19} x2={xAnd2-12} y2={rowY(1)-7} stroke={wire(gt1?1:0)} strokeWidth={wireSW(gt1?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(1)-10} s={0.7} active={gt1?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(1)-10} x2={xAnd2+24} y2={rowY(1)-10} stroke={wire(gt1?1:0)} strokeWidth={wireSW(gt1?1:0)}/>
+
+    {/* gt0: x3,x2,x1 AND gt0 */}
+    <line x1={xXnor+65} y1={rowY(1)} x2={xAnd2-12} y2={rowY(0)-13} stroke={wire(xi[1])} strokeWidth={wireSW(xi[1])}/>
+    <line x1={xAnd1+32} y1={rowY(0)-19} x2={xAnd2-12} y2={rowY(0)-7} stroke={wire(gt0?1:0)} strokeWidth={wireSW(gt0?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(0)-10} s={0.7} active={gt0?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(0)-10} x2={xAnd2+24} y2={rowY(0)-10} stroke={wire(gt0?1:0)} strokeWidth={wireSW(gt0?1:0)}/>
+
+    {/* Final OR for A>B */}
+    <GateShape type="OR" cx={xOr} cy={130} s={0.9} active={GT}/>
+    {[rowY(3)-10, rowY(2)-10, rowY(1)-10, rowY(0)-10].map((y,i)=>{
+      const v = [gt3,gt2?1:0,gt1?1:0,gt0?1:0][i];
+      return <line key={i} x1={xAnd2+24} y1={y} x2={xOr-14} y2={120+i*10} stroke={wire(v)} strokeWidth={wireSW(v)}/>;
+    })}
+    <line x1={xOr+13} y1={130} x2={W-10} y2={130} stroke={wire(GT)} strokeWidth={wireSW(GT)}/>
+    <Label x={W-8} y={134} text="A>B" color={GT?C.green:C.dim} anchor="end" bold/>
+
+    {/* ══ Cascade AND stage for A<B ══ */}
+    <line x1={xAnd1+32} y1={rowY(3)+19} x2={xAnd2-12} y2={rowY(3)+10} stroke={wire(lt3)} strokeWidth={wireSW(lt3)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(3)+10} s={0.7} active={lt3}/>
+    <line x1={xAnd2+12} y1={rowY(3)+10} x2={xAnd2+24} y2={rowY(3)+10} stroke={wire(lt3)} strokeWidth={wireSW(lt3)}/>
+
+    <line x1={xXnor+65} y1={rowY(3)} x2={xAnd2-24} y2={rowY(2)+12} stroke={wire(xi[3])} strokeWidth={wireSW(xi[3])}/>
+    <line x1={xAnd1+32} y1={rowY(2)+19} x2={xAnd2-12} y2={rowY(2)+8} stroke={wire(lt2?1:0)} strokeWidth={wireSW(lt2?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(2)+10} s={0.7} active={lt2?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(2)+10} x2={xAnd2+24} y2={rowY(2)+10} stroke={wire(lt2?1:0)} strokeWidth={wireSW(lt2?1:0)}/>
+
+    <line x1={xXnor+65} y1={rowY(2)} x2={xAnd2-24} y2={rowY(1)+13} stroke={wire(xi[2])} strokeWidth={wireSW(xi[2])}/>
+    <line x1={xAnd1+32} y1={rowY(1)+19} x2={xAnd2-12} y2={rowY(1)+7} stroke={wire(lt1?1:0)} strokeWidth={wireSW(lt1?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(1)+10} s={0.7} active={lt1?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(1)+10} x2={xAnd2+24} y2={rowY(1)+10} stroke={wire(lt1?1:0)} strokeWidth={wireSW(lt1?1:0)}/>
+
+    <line x1={xXnor+65} y1={rowY(1)} x2={xAnd2-24} y2={rowY(0)+13} stroke={wire(xi[1])} strokeWidth={wireSW(xi[1])}/>
+    <line x1={xAnd1+32} y1={rowY(0)+19} x2={xAnd2-12} y2={rowY(0)+7} stroke={wire(lt0?1:0)} strokeWidth={wireSW(lt0?1:0)}/>
+    <GateShape type="AND" cx={xAnd2} cy={rowY(0)+10} s={0.7} active={lt0?1:0}/>
+    <line x1={xAnd2+12} y1={rowY(0)+10} x2={xAnd2+24} y2={rowY(0)+10} stroke={wire(lt0?1:0)} strokeWidth={wireSW(lt0?1:0)}/>
+
+    {/* Final OR for A<B */}
+    <GateShape type="OR" cx={xOr} cy={60} s={0.9} active={LT}/>
+    {[rowY(3)+10, rowY(2)+10, rowY(1)+10, rowY(0)+10].map((y,i)=>{
+      const v = [lt3,lt2?1:0,lt1?1:0,lt0?1:0][i];
+      return <line key={i} x1={xAnd2+24} y1={y} x2={xOr-14} y2={50+i*10} stroke={wire(v)} strokeWidth={wireSW(v)}/>;
+    })}
+    <line x1={xOr+13} y1={60} x2={W-10} y2={60} stroke={wire(LT)} strokeWidth={wireSW(LT)}/>
+    <Label x={W-8} y={64} text="A<B" color={LT?C.red:C.dim} anchor="end" bold/>
+
+    {/* ══ A=B: 4-input AND of all xi ══ */}
+    <GateShape type="AND" cx={xOr} cy={200} s={0.9} active={EQ}/>
+    {[3,2,1,0].map((i,idx)=>{
+      return <line key={i} x1={xXnor+65} y1={rowY(i)} x2={xOr-14} y2={192+idx*8} stroke={wire(xi[i])} strokeWidth={wireSW(xi[i])}/>;
+    })}
+    <line x1={xOr+13} y1={200} x2={W-10} y2={200} stroke={wire(EQ)} strokeWidth={wireSW(EQ)}/>
+    <Label x={W-8} y={204} text="A=B" color={EQ?amber:C.dim} anchor="end" bold/>
+
   </svg>;
 }
 
@@ -669,8 +806,6 @@ function SubtractorSim() {
 function ComparatorSim() {
   const [a,setA]=useState(0),[b,setB]=useState(0);
   const gt=a>b?1:0, eq=a===b?1:0, lt=a<b?1:0;
-  // for diagram use 1-bit only
-  const a1=a&1,b1=b&1;
   return <div className="fadeIn">
     <SectionTitle color={C.amber} tag="Combinational">Comparator</SectionTitle>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
@@ -705,8 +840,8 @@ function ComparatorSim() {
         </Col>
       </Panel>
     </div>
-    <DiagramBox label="1-bit Comparator (uses sliders' LSB)">
-      <ComparatorDiagram a={a1} b={b1} gt={a1>b1?1:0} eq={a1===b1?1:0} lt={a1<b1?1:0}/>
+    <DiagramBox label="4-bit Magnitude Comparator">
+      <ComparatorDiagram bits={[0,1,2,3].map(i=>({a:(a>>i)&1, b:(b>>i)&1}))}/>
     </DiagramBox>
   </div>;
 }
